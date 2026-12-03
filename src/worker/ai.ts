@@ -4,8 +4,8 @@
 */
 
 import type { Card, Question, ScanResult, StudySet } from '../shared/types'
-import type { AiEnv } from './groq'
-import { AiError, parseJson } from './groq'
+import type { AiEnv } from './types'
+import { AiError, parseJson } from './types'
 import { complete } from './providers'
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
