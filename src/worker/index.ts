@@ -3,14 +3,14 @@ import { Hono } from 'hono'
 import { validatePhotos, validateQuestion, validateStudyInput } from '../shared/validate'
 import { buildStudySet, scanPhotos, tutorReply } from './ai'
 import type { ChatTurn } from './ai'
-import { AiError } from './groq'
-import type { AiEnv } from './groq'
+import { AiError } from './types'
+import type { AiEnv } from './types'
 import { aiStatus } from './providers'
 
 /*
   The Worker in front of the site. Notes live in the browser (localStorage);
-  these routes only hold the Groq API key and the prompts, so the key never
-  reaches the page. Every route validates its input with the same rules the
+  these routes only hold the AI provider keys and the prompts, so the keys
+  never reach the page. Every route validates its input with the same rules the
   browser uses (src/shared/validate.ts).
 */
 type Env = AiEnv & { ASSETS: Fetcher }
@@ -37,7 +37,7 @@ function failed(c: { json: (b: unknown, s: Status) => Response }, err: unknown) 
 
 app.get('/api/health', (c) => c.json(aiStatus(c.env)))
 
-/** Photos of notes in, clean transcript out (Groq vision, Gemini as backup). */
+/** Photos of notes in, clean transcript out (Gemini vision). */
 
 app.post('/api/scan', async (c) => {
   const b = await body<{ images: { name: string; dataUrl: string }[] }>(c)
@@ -47,7 +47,7 @@ app.post('/api/scan', async (c) => {
 
   const images = (b.images ?? []).map((img) => ({ name: String(img.name ?? 'photo'), dataUrl: img.dataUrl }))
   try {
-    // Groq's vision models take a handful of images per request, so read in batches of three.
+    // Vision models take a handful of images per request, so read in batches of three.
     const chunks: typeof images[] = []
     for (let i = 0; i < images.length; i += 3) chunks.push(images.slice(i, i + 3))
     const pages = []
