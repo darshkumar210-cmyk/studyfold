@@ -3,7 +3,7 @@ import type { NoteImage } from '../shared/types'
 /*
   Photos are shrunk in the browser before anything else happens: the model
   reads a 1100px JPEG perfectly well, and small images keep the workspace
-  inside the localStorage budget and under Groq's per-image size limit.
+  inside the localStorage budget and under the model's per-image size limit.
 */
 
 const MAX_EDGE = 1100
