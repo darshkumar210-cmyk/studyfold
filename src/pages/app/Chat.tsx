@@ -211,7 +211,7 @@ export function ChatPage() {
                 </p>
               ) : (
                 <p id="ask-hint" className="mt-2 text-[12.5px] text-faint">
-                  Enter to send, Shift and Enter for a new line. Powered by Groq, grounded in this note.
+                  Enter to send, Shift and Enter for a new line. Powered by gpt-oss-120b, grounded in this note.
                 </p>
               )}
             </div>
