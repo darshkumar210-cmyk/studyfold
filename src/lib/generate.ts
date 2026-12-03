@@ -23,7 +23,7 @@ export function useBuildStudy() {
   return { building, build }
 }
 
-/** Read photos of notes into text (Groq vision, server-side). */
+/** Read photos of notes into text (Gemini vision, server-side). */
 export function scanPhotos(images: NoteImage[]) {
   return postJson<{ scan: ScanResult }>('/api/scan', {
     images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
