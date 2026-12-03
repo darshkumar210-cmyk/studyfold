@@ -46,8 +46,38 @@ key the app says so and asks you to pin another.
 Where a key goes depends on where the app runs:
 
 - Local (`bun run dev`): `.env` in the project root, then restart.
+- Deployed on Cloudflare Workers: dashboard → Workers & Pages → `studyfold` →
+  Settings → Variables and Secrets → Add, Type **Secret**, names
+  `GROQ_API_KEY` and/or `GEMINI_API_KEY`. Save, then run the same build again
+  (or Deployments → Retry) so the new version picks them up. A secret set here
+  is not in git and not in `.env`.
 - Deployed on Freebuff Sites: Sites → Secrets, saved as `GROQ_API_KEY` and/or
   `GEMINI_API_KEY`; deployment variables are separate from `.env`.
+
+A deployment never asks for the keys: they are secrets, so they are added once
+in the dashboard and survive later deploys. Until they exist, `GET /api/health`
+answers `{"ai": false}` and the AI buttons say which key to add.
+
+## Deploy to Cloudflare
+
+The repo builds and deploys as-is on Workers Builds:
+
+- Build command: `bun run build`
+- Deploy command: `npx wrangler deploy`
+
+`vite build` writes the Worker to `dist/studyfold/` and the front end to
+`dist/client/`; `@cloudflare/vite-plugin` writes `.wrangler/deploy/config.json`, so
+`wrangler deploy` picks up that output without extra flags. Source maps are off
+(`build.sourcemap: false`) and `scripts/postbuild.mjs` strips any leftover
+`sourceMappingURL` comment, because Wrangler refuses to deploy a bundle that
+points at a `.map` file the postbuild step deleted.
+
+Local check before pushing:
+
+```sh
+bun run build
+npx wrangler deploy --dry-run   # must end with "--dry-run: exiting now."
+```
 
 ## Routes
 
