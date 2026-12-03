@@ -1,26 +1,19 @@
 /*
-  One place decides which AI provider answers. Groq is tried first because its
-  free tier is fast and its vision models read handwriting well; when Groq is
-  rate limited, out of quota, misconfigured or unreachable, the same request is
-  retried on Gemini, if a Gemini key is set.
+  One place decides which AI provider answers. gpt-oss-120b on Modal writes
+  study packs and tutors the student; Gemini reads photographs (gpt-oss-120b is
+  text-only) and takes over a text request when Modal is rate limited, out of
+  quota, misconfigured or unreachable.
 
   The app never has to care: callers say "text" or "vision" and get text back
   plus which provider and model produced it.
 */
 
-import {
-  AiError,
-  groqComplete,
-  groqTextModel,
-  groqVisionModel,
-  hasGroqKey,
-  type AiEnv,
-  type Msg,
-} from './groq'
+import { AiError, type AiEnv, type Msg } from './types'
+import { hasModalEndpoint, modalComplete, modalModel } from './modal'
 import { geminiComplete, geminiTextModel, geminiVisionModel, hasGeminiKey } from './gemini'
 
 export type Kind = 'text' | 'vision'
-export type Provider = 'groq' | 'gemini'
+export type Provider = 'modal' | 'gemini'
 
 export type CompletionRequest = {
   kind?: Kind
@@ -32,10 +25,11 @@ export type CompletionRequest = {
 
 export type Completion = { text: string; provider: Provider; model: string }
 
-/** Which provider comes first, and which are configured at all. */
-export function providers(env: AiEnv): Provider[] {
+/** Which provider comes first for this kind of work, and which are configured. */
+export function providers(env: AiEnv, kind: Kind = 'text'): Provider[] {
   const list: Provider[] = []
-  if (hasGroqKey(env)) list.push('groq')
+  // gpt-oss-120b accepts text only, so a photo scan starts at Gemini.
+  if (kind === 'text' && hasModalEndpoint(env)) list.push('modal')
   if (hasGeminiKey(env)) list.push('gemini')
   return list
 }
@@ -51,25 +45,26 @@ function worthRetrying(err: AiError) {
 
 /** Run one completion, falling back to the next configured provider. */
 export async function complete(env: AiEnv, req: CompletionRequest): Promise<Completion> {
-  const order = providers(env)
+  const kind = req.kind ?? 'text'
+  const order = providers(env, kind)
   if (!order.length) {
     throw new AiError(
       503,
-      'No AI key is set yet. Add GROQ_API_KEY (recommended) or GEMINI_API_KEY to this project’s .env file, restart the dev server and try again.',
+      kind === 'vision'
+        ? 'Reading photos needs a Gemini key, because gpt-oss-120b only reads text. Add GEMINI_API_KEY to this project’s environment and try again.'
+        : 'No AI provider is set up yet. Add MODAL_BASE_URL and MODAL_API_KEY for gpt-oss-120b, or GEMINI_API_KEY, to this project’s environment and try again.',
       'no-key',
     )
   }
 
-  const kind = req.kind ?? 'text'
   let last: AiError | null = null
 
   for (const [index, provider] of order.entries()) {
-    const model = provider === 'groq' ? (kind === 'vision' ? groqVisionModel(env) : groqTextModel(env)) : kind === 'vision' ? geminiVisionModel(env) : geminiTextModel(env)
+    const model =
+      provider === 'modal' ? modalModel(env) : kind === 'vision' ? geminiVisionModel(env) : geminiTextModel(env)
     try {
       const text =
-        provider === 'groq'
-          ? await groqComplete(env, { ...req, model })
-          : await geminiComplete(env, { ...req, model })
+        provider === 'modal' ? await modalComplete(env, { ...req, model }) : await geminiComplete(env, { ...req, model })
       return { text, provider, model }
     } catch (err) {
       last = err instanceof AiError ? err : new AiError(502, 'The AI service could not complete that request.', 'upstream')
@@ -83,13 +78,9 @@ export async function complete(env: AiEnv, req: CompletionRequest): Promise<Comp
 
 /** What /api/health reports: is AI usable, on which providers and models. */
 export function aiStatus(env: AiEnv) {
-  const configured = providers(env)
+  const configured = providers(env, 'text')
   const primary = configured[0]
-  // With no key set, show the Groq defaults so the app can say what it expects.
-  const models =
-    primary === 'gemini'
-      ? { text: geminiTextModel(env), vision: geminiVisionModel(env) }
-      : { text: groqTextModel(env), vision: groqVisionModel(env) }
+  const vision = hasGeminiKey(env) ? 'gemini' : null
 
   return {
     ok: true,
@@ -97,7 +88,8 @@ export function aiStatus(env: AiEnv) {
     provider: primary ?? null,
     providers: configured,
     fallback: configured.length > 1,
-    textModel: models.text,
-    visionModel: models.vision,
+    textModel: primary === 'gemini' ? geminiTextModel(env) : modalModel(env),
+    visionModel: geminiVisionModel(env),
+    visionProvider: vision,
   }
 }
