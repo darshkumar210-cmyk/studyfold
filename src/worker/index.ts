@@ -3,8 +3,9 @@ import { Hono } from 'hono'
 import { validatePhotos, validateQuestion, validateStudyInput } from '../shared/validate'
 import { buildStudySet, scanPhotos, tutorReply } from './ai'
 import type { ChatTurn } from './ai'
-import { AiError, hasKey, textModel, visionModel } from './groq'
+import { AiError } from './groq'
 import type { AiEnv } from './groq'
+import { aiStatus } from './providers'
 
 /*
   The Worker in front of the site. Notes live in the browser (localStorage);
@@ -34,16 +35,10 @@ function failed(c: { json: (b: unknown, s: Status) => Response }, err: unknown) 
   return c.json({ error: 'Something went wrong on the server. Try again in a moment.', code: 'server' }, 500)
 }
 
-app.get('/api/health', (c) =>
-  c.json({
-    ok: true,
-    ai: hasKey(c.env),
-    textModel: textModel(c.env),
-    visionModel: visionModel(c.env),
-  }),
-)
+app.get('/api/health', (c) => c.json(aiStatus(c.env)))
 
-/** Photos of notes in, clean transcript out (Groq vision). */
+/** Photos of notes in, clean transcript out (Groq vision, Gemini as backup). */
+
 app.post('/api/scan', async (c) => {
   const b = await body<{ images: { name: string; dataUrl: string }[] }>(c)
   if (!b) return c.json(invalidJson, 400)

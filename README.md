@@ -12,7 +12,7 @@ through the Worker, which holds the API key.
 
 ```sh
 bun install
-cp .env.example .env   # add GROQ_API_KEY
+cp .env.example .env   # paste GROQ_API_KEY (and optionally GEMINI_API_KEY)
 bun run dev            # http://localhost:5333
 bun run typecheck
 bun run build
@@ -22,19 +22,32 @@ Without a key everything still runs except photo reading, building a new study
 pack and the tutor; the three sample notes ship with study packs so the app is
 usable straight away.
 
-## AI: Groq
+## AI: Groq first, Gemini as the backup
 
-Groq is the recommended provider here: it serves an OpenAI-compatible chat
-completions API, its free tier is enough for a student, and its vision models
-read photos of notes (OCR) at low latency.
+Groq is the primary provider: it serves an OpenAI-compatible chat completions
+API, its free tier is enough for a student, and its vision models read photos
+of notes (OCR) at low latency. Gemini answers instead whenever Groq is rate
+limited, out of daily quota, rejecting the key or unavailable.
 
-1. Create a key at <https://console.groq.com/keys>.
-2. Put it in `.env` as `GROQ_API_KEY=...` (never commit it; `.env` is ignored).
-3. Restart `bun run dev`. `GET /api/health` reports `ai: true` when the Worker can see the key.
+1. Copy `.env.example` to `.env` (it is git-ignored, so keys never get committed).
+2. Paste a key from <https://console.groq.com/keys> after `GROQ_API_KEY=`.
+3. Optionally paste a key from <https://aistudio.google.com/apikey> after
+   `GEMINI_API_KEY=` to enable the automatic fallback.
+4. Restart `bun run dev`. `GET /api/health` reports `ai`, `providers` and `fallback`.
 
-Models are configurable because Groq's lineup moves: `GROQ_MODEL` (text) and
-`GROQ_VISION_MODEL` (images). Defaults are `qwen/qwen3.8-27b` for both. If a
-model is not on your key the app says so and tells you to pin another.
+Without any key the app still runs: notes, sample study packs and PDF export
+work, and the AI buttons explain what to add.
+
+Models are configurable because provider lineups move: `GROQ_MODEL` / 
+`GROQ_VISION_MODEL` (default `qwen/qwen3.8-27b`) and `GEMINI_MODEL` /
+`GEMINI_VISION_MODEL` (default `gemini-2.5-flash`). If a model is not on your
+key the app says so and asks you to pin another.
+
+Where a key goes depends on where the app runs:
+
+- Local (`bun run dev`): `.env` in the project root, then restart.
+- Deployed on Freebuff Sites: Sites → Secrets, saved as `GROQ_API_KEY` and/or
+  `GEMINI_API_KEY`; deployment variables are separate from `.env`.
 
 ## Routes
 
@@ -52,14 +65,16 @@ model is not on your key the app says so and tells you to pin another.
 
 | Route | Body | Answers |
 | --- | --- | --- |
-| `GET /api/health` | | `{ ok, ai, textModel, visionModel }` |
+| `GET /api/health` | | `{ ok, ai, provider, providers, fallback, textModel, visionModel }` |
 | `POST /api/scan` | `{ images: [{ name, dataUrl }] }` (1–6) | `{ scan: { title, subject, text } }` |
 | `POST /api/study` | `{ title, subject, body }` | `{ study: { summary, keyPoints, cards, quiz } }` |
 | `POST /api/chat` | `{ note, message, history }` | `{ reply: { text } }` |
 
-Prompts and output normalisation live in `src/worker/ai.ts`; the Groq client and
-its error messages are in `src/worker/groq.ts`. Input rules shared with the
-browser are in `src/shared/validate.ts`.
+Prompts and output normalisation live in `src/worker/ai.ts`. The provider
+choice and the Groq → Gemini fallback are in `src/worker/providers.ts`; the two
+clients and their error messages are `src/worker/groq.ts` and
+`src/worker/gemini.ts`. Input rules shared with the browser are in
+`src/shared/validate.ts`.
 
 ## PDF export
 

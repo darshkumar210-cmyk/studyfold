@@ -264,7 +264,8 @@ export function PdfMakerPage() {
                 {problem.code === 'no-key' && (
                   <span className="mt-2 block text-[12.5px]">
                     Get a free key at console.groq.com, then add <code className="rounded bg-white/10 px-1">GROQ_API_KEY=…</code> to{' '}
-                    <code className="rounded bg-white/10 px-1">.env</code> and restart <code className="rounded bg-white/10 px-1">bun run dev</code>.
+                    <code className="rounded bg-white/10 px-1">.env</code> and restart <code className="rounded bg-white/10 px-1">bun run dev</code>. A{' '}
+                    <code className="rounded bg-white/10 px-1">GEMINI_API_KEY</code> from aistudio.google.com is used automatically as the backup.
                   </span>
                 )}
               </Notice>

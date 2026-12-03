@@ -5,7 +5,8 @@
 
 import type { Card, Question, ScanResult, StudySet } from '../shared/types'
 import type { AiEnv } from './groq'
-import { AiError, complete, parseJson, visionModel } from './groq'
+import { AiError, parseJson } from './groq'
+import { complete } from './providers'
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -33,8 +34,8 @@ export async function scanPhotos(env: AiEnv, images: { name: string; dataUrl: st
     .filter(Boolean)
     .join('\n')
 
-  const raw = await complete(env, {
-    model: visionModel(env),
+  const { text: raw } = await complete(env, {
+    kind: 'vision',
     json: true,
     maxTokens: 3000,
     temperature: 0.1,
@@ -78,8 +79,8 @@ export async function buildStudySet(env: AiEnv, input: StudyInput): Promise<Stud
     `NOTE:\n"""\n${input.body.slice(0, 30_000)}\n"""`,
   ].join('\n')
 
-  const raw = await complete(env, {
-    model: env.GROQ_MODEL?.trim() || undefined,
+  const { text: raw, model } = await complete(env, {
+    kind: 'text',
     json: true,
     maxTokens: 3200,
     temperature: 0.4,
@@ -121,7 +122,7 @@ export async function buildStudySet(env: AiEnv, input: StudyInput): Promise<Stud
     cards,
     quiz,
     builtAt: new Date().toISOString(),
-    model: env.GROQ_MODEL?.trim() || '',
+    model,
   }
 }
 
@@ -149,6 +150,6 @@ export async function tutorReply(env: AiEnv, input: StudyInput, history: ChatTur
     { role: 'user' as const, content: message },
   ]
 
-  const reply = await complete(env, { messages, maxTokens: 900, temperature: 0.4 })
+  const { text: reply } = await complete(env, { kind: 'text', messages, maxTokens: 900, temperature: 0.4 })
   return reply.trim().slice(0, 4000)
 }

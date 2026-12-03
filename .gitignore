@@ -9,3 +9,6 @@ dist
 !.dev.vars.example
 .DS_Store
 *.log
+
+# local GitHub sign-in scratch
+.ghauth/
