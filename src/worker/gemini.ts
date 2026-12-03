@@ -1,13 +1,14 @@
 /*
-  The Gemini client, used as the backup when Groq is out of quota or having a
-  bad day. Gemini's generateContent endpoint takes the same chat messages, so
-  src/worker/providers.ts can hand either provider the same request.
+  The Gemini client. Gemini reads photographs of notes (gpt-oss-120b on Modal is
+  text-only) and also answers study packs and tutor questions when Modal is out
+  of quota or having a bad day. Its generateContent endpoint takes the same chat
+  messages, so src/worker/providers.ts can hand either provider the same request.
 
   Set GEMINI_API_KEY in .env. GEMINI_MODEL (text) and GEMINI_VISION_MODEL
   (images) override the defaults; both fall back to gemini-2.5-flash.
 */
 
-import { AiError, type AiEnv, type CompleteOptions, type Msg, type Part } from './groq'
+import { AiError, type AiEnv, type CompleteOptions, type Msg, type Part } from './types'
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash'
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
