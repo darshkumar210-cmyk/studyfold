@@ -18,7 +18,7 @@ export function Cta() {
             <ButtonLink href="/app" variant="paper" size="lg" className="mt-8" iconRight={<ArrowRight className="size-4" />}>
               {CTA.primary}
             </ButtonLink>
-            <p className="mt-4 text-[13px] text-faint">Photo scanning, study packs and the tutor need a free Groq API key. Notes and sample packs work without one.</p>
+            <p className="mt-4 text-[13px] text-faint">Photo scanning, study packs and the tutor need a free Groq or Gemini API key. Notes and sample packs work without one.</p>
           </div>
         </div>
       </Container>
