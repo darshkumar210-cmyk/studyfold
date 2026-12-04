@@ -66,13 +66,13 @@ async function listModels(env: AiEnv): Promise<string[]> {
   }
 }
 
-/** A model this key really has, preferring a flash model the app knows works. */
-async function discoverModel(env: AiEnv, tried: string[]): Promise<string | null> {
+/** Models this key really has that we have not tried yet, flash models first. */
+async function discoverModels(env: AiEnv, tried: string[]): Promise<string[]> {
   const available = (await listModels(env)).filter((m) => !tried.includes(m))
-  if (!available.length) return null
+  if (!available.length) return []
   const usable = available.filter((m) => !/embedding|aqa|imagen|veo|tts/.test(m))
   const pool = usable.length ? usable : available
-  return pool.find((m) => /flash/.test(m)) ?? pool[0] ?? null
+  return [...pool.filter((m) => /flash/.test(m)), ...pool.filter((m) => !/flash/.test(m))]
 }
 
 /** One Gemini completion. Throws AiError with a message written for a student. */
@@ -125,17 +125,26 @@ export async function geminiComplete(env: AiEnv, opts: CompleteOptions): Promise
   }
 
   // The key is the same for every model, but a project may not have the one we
-  // asked for, which Gemini reports as 404. Walk the known-good list, then ask
-  // the key itself and use a model it really has.
-  let res = await ask(opts.model)
-  for (const next of FALLBACK_MODELS) {
-    if (res.status !== 404 || tried.includes(next)) break
-    res = await ask(next)
+  // asked for (404) and a model can be overloaded for a moment (503). Walk the
+  // known-good list, then ask the key which models it really has, and stop at
+  // the first model that answers anything else.
+  const queue = [opts.model, ...FALLBACK_MODELS]
+  let discovered = false
+  let res: Response | null = null
+  while (tried.length < 8) {
+    const model = queue.shift()
+    if (!model) {
+      if (discovered) break
+      discovered = true
+      queue.push(...(await discoverModels(env, tried)).slice(0, 4))
+      continue
+    }
+    if (tried.includes(model)) continue
+    res = await ask(model)
+    if (res.status !== 404 && res.status !== 503) break
   }
-  if (res.status === 404) {
-    const found = await discoverModel(env, tried)
-    if (found) res = await ask(found)
-  }
+
+  if (!res) throw new AiError(502, 'No Gemini model answered. Check GEMINI_API_KEY in .env.', 'no-key')
 
   const data = (await res.json().catch(() => null)) as
     | {
@@ -157,6 +166,7 @@ export async function geminiComplete(env: AiEnv, opts: CompleteOptions): Promise
         'no-model',
       )
     }
+    if (res.status === 503) throw new AiError(503, 'Gemini is busy right now. Try that again in a minute.', 'overloaded')
     if (res.status === 413) throw new AiError(413, 'Those photos are too large for one request. Try fewer or smaller photos.', 'too-large')
     if (res.status === 429) throw new AiError(429, 'Gemini’s rate limit was reached.', 'rate-limit')
     throw new AiError(502, detail ? `Gemini said: ${detail}` : 'Gemini could not complete that request.', 'upstream')
