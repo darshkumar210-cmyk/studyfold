@@ -137,7 +137,7 @@ export function PdfMakerPage() {
                 <ImagePlus aria-hidden className="size-5" />
               </span>
               <span className="text-[15.5px] font-medium">Drop photos here, or choose files</span>
-              <span className="text-[13px] text-muted">JPG, PNG or WebP. Up to {MAX_PHOTOS} pages per scan. Photos stay in your browser except when a scan sends them to Groq.</span>
+              <span className="text-[13px] text-muted">JPG, PNG or WebP. Up to {MAX_PHOTOS} pages per scan. Photos stay in your browser except when a scan sends them to Gemini.</span>
               <input type="file" accept="image/*" multiple className="sr-only" onChange={onPick} />
             </label>
 
@@ -263,9 +263,11 @@ export function PdfMakerPage() {
                 {problem.message}
                 {problem.code === 'no-key' && (
                   <span className="mt-2 block text-[12.5px]">
-                    Get a free key at console.groq.com, then add <code className="rounded bg-white/10 px-1">GROQ_API_KEY=…</code> to{' '}
-                    <code className="rounded bg-white/10 px-1">.env</code> and restart <code className="rounded bg-white/10 px-1">bun run dev</code>. A{' '}
-                    <code className="rounded bg-white/10 px-1">GEMINI_API_KEY</code> from aistudio.google.com is used automatically as the backup.
+                    Photos are read by Gemini: get a free key at aistudio.google.com, add{' '}
+                    <code className="rounded bg-white/10 px-1">GEMINI_API_KEY=…</code> to <code className="rounded bg-white/10 px-1">.env</code> and restart{' '}
+                    <code className="rounded bg-white/10 px-1">bun run dev</code>. Study packs and the tutor use{' '}
+                    <code className="rounded bg-white/10 px-1">openai/gpt-oss-120b</code>, set up with{' '}
+                    <code className="rounded bg-white/10 px-1">MODAL_BASE_URL</code> and <code className="rounded bg-white/10 px-1">MODAL_API_KEY</code>.
                   </span>
                 )}
               </Notice>
