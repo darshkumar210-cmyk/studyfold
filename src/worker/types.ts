@@ -10,9 +10,6 @@
 export type AiEnv = {
   GROQ_API_KEY?: string
   GROQ_MODEL?: string
-  MODAL_BASE_URL?: string
-  MODAL_API_KEY?: string
-  MODAL_MODEL?: string
   GEMINI_API_KEY?: string
   GEMINI_MODEL?: string
   GEMINI_VISION_MODEL?: string

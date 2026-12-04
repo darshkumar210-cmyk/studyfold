@@ -1,19 +1,19 @@
 /*
-  One place decides which AI provider answers. gpt-oss-120b on Modal writes
-  study packs and tutors the student; Gemini reads photographs (gpt-oss-120b is
-  text-only) and takes over a text request when Modal is rate limited, out of
-  quota, misconfigured or unreachable.
+  One place decides which AI provider answers. gpt-oss-120b on Groq writes study
+  packs and tutors the student; Gemini reads photographs (gpt-oss-120b is
+  text-only) and takes over a text request when Groq is rate limited, out of
+  quota, rejecting the key or unreachable.
 
   The app never has to care: callers say "text" or "vision" and get text back
   plus which provider and model produced it.
 */
 
 import { AiError, type AiEnv, type Msg } from './types'
-import { hasModalEndpoint, modalComplete, modalModel } from './modal'
+import { groqComplete, groqTextModel, hasGroqKey } from './groq'
 import { geminiComplete, geminiTextModel, geminiVisionModel, hasGeminiKey } from './gemini'
 
 export type Kind = 'text' | 'vision'
-export type Provider = 'modal' | 'gemini'
+export type Provider = 'groq' | 'gemini'
 
 export type CompletionRequest = {
   kind?: Kind
@@ -29,7 +29,7 @@ export type Completion = { text: string; provider: Provider; model: string }
 export function providers(env: AiEnv, kind: Kind = 'text'): Provider[] {
   const list: Provider[] = []
   // gpt-oss-120b accepts text only, so a photo scan starts at Gemini.
-  if (kind === 'text' && hasModalEndpoint(env)) list.push('modal')
+  if (kind === 'text' && hasGroqKey(env)) list.push('groq')
   if (hasGeminiKey(env)) list.push('gemini')
   return list
 }
@@ -52,7 +52,7 @@ export async function complete(env: AiEnv, req: CompletionRequest): Promise<Comp
       503,
       kind === 'vision'
         ? 'Reading photos needs a Gemini key, because gpt-oss-120b only reads text. Add GEMINI_API_KEY to this project’s environment and try again.'
-        : 'No AI provider is set up yet. Add MODAL_BASE_URL and MODAL_API_KEY for gpt-oss-120b, or GEMINI_API_KEY, to this project’s environment and try again.',
+        : 'No AI provider is set up yet. Add GROQ_API_KEY for gpt-oss-120b, or GEMINI_API_KEY, to this project’s environment and try again.',
       'no-key',
     )
   }
@@ -61,10 +61,10 @@ export async function complete(env: AiEnv, req: CompletionRequest): Promise<Comp
 
   for (const [index, provider] of order.entries()) {
     const model =
-      provider === 'modal' ? modalModel(env) : kind === 'vision' ? geminiVisionModel(env) : geminiTextModel(env)
+      provider === 'groq' ? groqTextModel(env) : kind === 'vision' ? geminiVisionModel(env) : geminiTextModel(env)
     try {
       const text =
-        provider === 'modal' ? await modalComplete(env, { ...req, model }) : await geminiComplete(env, { ...req, model })
+        provider === 'groq' ? await groqComplete(env, { ...req, model }) : await geminiComplete(env, { ...req, model })
       return { text, provider, model }
     } catch (err) {
       last = err instanceof AiError ? err : new AiError(502, 'The AI service could not complete that request.', 'upstream')
@@ -88,7 +88,7 @@ export function aiStatus(env: AiEnv) {
     provider: primary ?? null,
     providers: configured,
     fallback: configured.length > 1,
-    textModel: primary === 'gemini' ? geminiTextModel(env) : modalModel(env),
+    textModel: primary === 'gemini' ? geminiTextModel(env) : groqTextModel(env),
     visionModel: geminiVisionModel(env),
     visionProvider: vision,
   }
