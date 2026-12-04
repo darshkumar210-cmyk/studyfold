@@ -6,12 +6,18 @@
 
   Set GEMINI_API_KEY in .env. GEMINI_MODEL (text) and GEMINI_VISION_MODEL
   (images) override the defaults; both fall back to gemini-2.5-flash.
+  One key works for every model, but not every project has every model, so if
+  Gemini answers 404 for the configured one we ask the key which models it does
+  have and use the best one there before giving up.
 */
 
 import { AiError, type AiEnv, type CompleteOptions, type Msg, type Part } from './types'
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash'
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
+
+/** Tried in order when the configured model is not on the key. */
+const FALLBACK_MODELS = ['gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-1.5-flash']
 
 export function hasGeminiKey(env: AiEnv) {
   return typeof env.GEMINI_API_KEY === 'string' && env.GEMINI_API_KEY.trim().length > 8
@@ -40,6 +46,35 @@ function toGeminiParts(content: Msg['content']): GeminiPart[] {
   return content.map(toGeminiPart).filter((p): p is GeminiPart => p !== null)
 }
 
+/** Every model name this key can call generateContent on. */
+async function listModels(env: AiEnv): Promise<string[]> {
+  try {
+    const res = await fetch(`${ENDPOINT}?pageSize=200`, {
+      headers: { 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!res.ok) return []
+    const data = (await res.json().catch(() => null)) as
+      | { models?: { name?: string; supportedGenerationMethods?: string[] }[] }
+      | null
+    return (data?.models ?? [])
+      .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+      .map((m) => String(m.name ?? '').replace(/^models\//, ''))
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/** A model this key really has, preferring a flash model the app knows works. */
+async function discoverModel(env: AiEnv, tried: string[]): Promise<string | null> {
+  const available = (await listModels(env)).filter((m) => !tried.includes(m))
+  if (!available.length) return null
+  const usable = available.filter((m) => !/embedding|aqa|imagen|veo|tts/.test(m))
+  const pool = usable.length ? usable : available
+  return pool.find((m) => /flash/.test(m)) ?? pool[0] ?? null
+}
+
 /** One Gemini completion. Throws AiError with a message written for a student. */
 export async function geminiComplete(env: AiEnv, opts: CompleteOptions): Promise<string> {
   if (!hasGeminiKey(env)) {
@@ -59,28 +94,47 @@ export async function geminiComplete(env: AiEnv, opts: CompleteOptions): Promise
 
   if (!contents.length) throw new AiError(500, 'There was nothing to send to the AI service.', 'empty-request')
 
-  const generationConfig: Record<string, unknown> = {
-    temperature: opts.temperature ?? 0.3,
-    maxOutputTokens: opts.maxTokens ?? 1600,
-    ...(opts.json ? { responseMimeType: 'application/json' } : {}),
+  const body = (model: string) => {
+    const generationConfig: Record<string, unknown> = {
+      temperature: opts.temperature ?? 0.3,
+      maxOutputTokens: opts.maxTokens ?? 1600,
+      ...(opts.json ? { responseMimeType: 'application/json' } : {}),
+    }
     // 2.5 models spend output tokens on invisible "thinking"; off for speed and cost.
-    ...(/^gemini-2\.5/.test(opts.model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+    if (/^gemini-2\.5/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 }
+    return JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents,
+      generationConfig,
+    })
   }
 
-  let res: Response
-  try {
-    res = await fetch(`${ENDPOINT}/${encodeURIComponent(opts.model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
-      body: JSON.stringify({
-        ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-        contents,
-        generationConfig,
-      }),
-      signal: AbortSignal.timeout(45_000),
-    })
-  } catch {
-    throw new AiError(504, 'Gemini did not answer in time.', 'timeout')
+  const tried: string[] = []
+  const ask = async (model: string) => {
+    tried.push(model)
+    try {
+      return await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
+        body: body(model),
+        signal: AbortSignal.timeout(45_000),
+      })
+    } catch {
+      throw new AiError(504, 'Gemini did not answer in time.', 'timeout')
+    }
+  }
+
+  // The key is the same for every model, but a project may not have the one we
+  // asked for, which Gemini reports as 404. Walk the known-good list, then ask
+  // the key itself and use a model it really has.
+  let res = await ask(opts.model)
+  for (const next of FALLBACK_MODELS) {
+    if (res.status !== 404 || tried.includes(next)) break
+    res = await ask(next)
+  }
+  if (res.status === 404) {
+    const found = await discoverModel(env, tried)
+    if (found) res = await ask(found)
   }
 
   const data = (await res.json().catch(() => null)) as
@@ -97,7 +151,11 @@ export async function geminiComplete(env: AiEnv, opts: CompleteOptions): Promise
       throw new AiError(502, 'Gemini rejected the API key. Check GEMINI_API_KEY in .env and restart the dev server.', 'bad-key')
     }
     if (res.status === 404) {
-      throw new AiError(502, `The model “${opts.model}” is not available on your Gemini key.`, 'no-model')
+      throw new AiError(
+        502,
+        `None of these Gemini models are on your key: ${tried.join(', ')}. Add GEMINI_MODEL with a model your key can use.`,
+        'no-model',
+      )
     }
     if (res.status === 413) throw new AiError(413, 'Those photos are too large for one request. Try fewer or smaller photos.', 'too-large')
     if (res.status === 429) throw new AiError(429, 'Gemini’s rate limit was reached.', 'rate-limit')
