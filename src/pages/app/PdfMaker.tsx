@@ -266,8 +266,8 @@ export function PdfMakerPage() {
                     Photos are read by Gemini: get a free key at aistudio.google.com, add{' '}
                     <code className="rounded bg-white/10 px-1">GEMINI_API_KEY=…</code> to <code className="rounded bg-white/10 px-1">.env</code> and restart{' '}
                     <code className="rounded bg-white/10 px-1">bun run dev</code>. Study packs and the tutor use{' '}
-                    <code className="rounded bg-white/10 px-1">openai/gpt-oss-120b</code>, set up with{' '}
-                    <code className="rounded bg-white/10 px-1">MODAL_BASE_URL</code> and <code className="rounded bg-white/10 px-1">MODAL_API_KEY</code>.
+                    <code className="rounded bg-white/10 px-1">openai/gpt-oss-120b</code> on Groq, set up with{' '}
+                    <code className="rounded bg-white/10 px-1">GROQ_API_KEY</code>.
                   </span>
                 )}
               </Notice>
