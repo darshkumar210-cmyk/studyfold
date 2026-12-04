@@ -1,6 +1,6 @@
 /*
-  The Gemini client. Gemini reads photographs of notes (gpt-oss-120b on Modal is
-  text-only) and also answers study packs and tutor questions when Modal is out
+  The Gemini client. Gemini reads photographs of notes (gpt-oss-120b on Groq is
+  text-only) and also answers study packs and tutor questions when Groq is out
   of quota or having a bad day. Its generateContent endpoint takes the same chat
   messages, so src/worker/providers.ts can hand either provider the same request.
 
