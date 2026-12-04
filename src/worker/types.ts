@@ -2,12 +2,14 @@
   The AI types every provider shares: the error the routes turn into a reply,
   the chat message shape, and the environment the Worker reads.
 
-  Providers: gpt-oss-120b on Modal (src/worker/modal.ts) answers study packs
-  and the tutor; Gemini (src/worker/gemini.ts) reads photos and takes over when
-  Modal is busy. src/worker/providers.ts decides who answers.
+  Providers: gpt-oss-120b on Groq (src/worker/groq.ts) answers study packs and
+  the tutor; Gemini (src/worker/gemini.ts) reads photos and takes over when
+  Groq is busy. src/worker/providers.ts decides who answers.
 */
 
 export type AiEnv = {
+  GROQ_API_KEY?: string
+  GROQ_MODEL?: string
   MODAL_BASE_URL?: string
   MODAL_API_KEY?: string
   MODAL_MODEL?: string
