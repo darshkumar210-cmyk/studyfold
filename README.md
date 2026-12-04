@@ -12,7 +12,7 @@ through the Worker, which holds the API key.
 
 ```sh
 bun install
-cp .env.example .env   # paste MODAL_BASE_URL + MODAL_API_KEY, then GEMINI_API_KEY
+cp .env.example .env   # paste GROQ_API_KEY, and GEMINI_API_KEY for photos
 bun run dev            # http://localhost:5333
 bun run typecheck
 bun run build
@@ -22,19 +22,16 @@ Without a key everything still runs except photo reading, building a new study
 pack and the tutor; the three sample notes ship with study packs so the app is
 usable straight away.
 
-## AI: gpt-oss-120b on Modal, Gemini 2.5 Flash for photos
+## AI: gpt-oss-120b on Groq, Gemini 2.5 Flash for photos
 
-Study packs and the tutor are written by `openai/gpt-oss-120b` served from a
-Modal endpoint, which speaks the OpenAI chat completions API. gpt-oss-120b
-reads text only, so photographs of notes go to `gemini-2.5-flash`; Gemini also
-answers a study or tutor request whenever Modal is rate limited, out of quota,
-rejecting the key or unavailable.
+Study packs and the tutor are written by `openai/gpt-oss-120b` on Groq, which
+speaks the OpenAI chat completions API and serves that model on a free tier.
+gpt-oss-120b reads text only, so photographs of notes go to
+`gemini-2.5-flash`; Gemini also answers a study or tutor request whenever Groq
+is rate limited, out of quota, rejecting the key or unavailable.
 
 1. Copy `.env.example` to `.env` (it is git-ignored, so keys never get committed).
-2. Create a gpt-oss-120b endpoint at <https://modal.com/library/openai/gpt-oss-120b>
-   and paste the URL it prints after `MODAL_BASE_URL=` (`/v1` is added for you).
-   Paste a Modal proxy token (`modal workspace proxy-tokens create`) after
-   `MODAL_API_KEY=` unless the endpoint is unauthenticated.
+2. Paste a key from <https://console.groq.com/keys> after `GROQ_API_KEY=`.
 3. Paste a key from <https://aistudio.google.com/apikey> after `GEMINI_API_KEY=`.
    Photo reading needs this one.
 4. Restart `bun run dev`. `GET /api/health` reports `ai`, `providers`, `fallback`
@@ -43,23 +40,20 @@ rejecting the key or unavailable.
 Without any key the app still runs: notes, sample study packs and PDF export
 work, and the AI buttons explain what to add.
 
-Models are configurable because deployments differ: `MODAL_MODEL` (default
+Models are configurable because provider lineups move: `GROQ_MODEL` (default
 `openai/gpt-oss-120b`) and `GEMINI_MODEL` / `GEMINI_VISION_MODEL` (default
-`gemini-2.5-flash`). If a model is not served by your endpoint the app says so.
-A Modal endpoint that scales to zero has to load gpt-oss-120b on the first
-request, which can take longer than the 60 seconds the Worker waits.
+`gemini-2.5-flash`). If a model is not on your key the app says so and asks you
+to pin another.
 
 Where a key goes depends on where the app runs:
 
 - Local (`bun run dev`): `.env` in the project root, then restart.
 - Deployed on Cloudflare Workers: dashboard → Workers & Pages → `studyfold` →
   Settings → Variables and Secrets → Add, Type **Secret**, names
-  `MODAL_BASE_URL`, `MODAL_API_KEY` and `GEMINI_API_KEY`. Save, then run the
-  same build again (or Deployments → Retry) so the new version picks them up. A
-  secret set here is not in git and not in `.env`.
-- Deployed on Freebuff Sites: Sites → Secrets, saved as `MODAL_BASE_URL`,
-  `MODAL_API_KEY` and `GEMINI_API_KEY`; deployment variables are separate from
-  `.env`.
+  `GROQ_API_KEY` and `GEMINI_API_KEY`. Select **Deploy** so the running version
+  picks them up. A secret set here is not in git and not in `.env`.
+- Deployed on Freebuff Sites: Sites → Secrets, saved as `GROQ_API_KEY` and
+  `GEMINI_API_KEY`; deployment variables are separate from `.env`.
 
 A deployment never asks for the keys: they are secrets, so they are added once
 in the dashboard and survive later deploys. Until they exist, `GET /api/health`
@@ -108,9 +102,9 @@ npx wrangler deploy --dry-run   # must end with "--dry-run: exiting now."
 | `POST /api/chat` | `{ note, message, history }` | `{ reply: { text } }` |
 
 Prompts and output normalisation live in `src/worker/ai.ts`. The provider
-choice, the text/vision split and the Modal → Gemini fallback are in
+choice, the text/vision split and the Groq → Gemini fallback are in
 `src/worker/providers.ts`; the two clients and their error messages are
-`src/worker/modal.ts` and `src/worker/gemini.ts`, over shared types in
+`src/worker/groq.ts` and `src/worker/gemini.ts`, over shared types in
 `src/worker/types.ts`. Input rules shared with the browser are in
 `src/shared/validate.ts`.
 
