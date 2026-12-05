@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 
 import { ToastProvider } from './components/Toast'
-import { BRAND } from './content'
 import { scrollToHash, useLocation } from './lib/router'
+import { useSeo } from './lib/seo'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { Footer } from './sections/Footer'
@@ -23,16 +23,16 @@ const QuizPage = page(() => import('./pages/app/Quiz'), 'QuizPage')
   The route table. `layout` picks the frame: the marketing page (nav and
   footer) or the workspace shell.
 */
-type Route = { path: string; title: string; layout: 'site' | 'app'; render: () => ReactNode }
+type Route = { path: string; layout: 'site' | 'app'; render: () => ReactNode }
 
 const routes: Route[] = [
-  { path: '/', title: '', layout: 'site', render: () => <Home /> },
-  { path: '/app', title: 'Notes', layout: 'app', render: () => <LibraryPage /> },
-  { path: '/app/note', title: 'Note', layout: 'app', render: () => <NotePage /> },
-  { path: '/app/pdf', title: 'PDF maker', layout: 'app', render: () => <PdfMakerPage /> },
-  { path: '/app/chat', title: 'Ask', layout: 'app', render: () => <ChatPage /> },
-  { path: '/app/flashcards', title: 'Flashcards', layout: 'app', render: () => <FlashcardsPage /> },
-  { path: '/app/quiz', title: 'Quiz', layout: 'app', render: () => <QuizPage /> },
+  { path: '/', layout: 'site', render: () => <Home /> },
+  { path: '/app', layout: 'app', render: () => <LibraryPage /> },
+  { path: '/app/note', layout: 'app', render: () => <NotePage /> },
+  { path: '/app/pdf', layout: 'app', render: () => <PdfMakerPage /> },
+  { path: '/app/chat', layout: 'app', render: () => <ChatPage /> },
+  { path: '/app/flashcards', layout: 'app', render: () => <FlashcardsPage /> },
+  { path: '/app/quiz', layout: 'app', render: () => <QuizPage /> },
 ]
 
 const Blank = () => <div className="min-h-screen" aria-busy="true" />
@@ -42,11 +42,9 @@ export function App() {
   const hit = routes.find((r) => r.path === path)
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
-  const title = hit ? hit.title : 'Page not found'
 
-  useEffect(() => {
-    document.title = title ? `${title} | ${BRAND.name}` : `${BRAND.name}: ${BRAND.tagline}`
-  }, [title])
+  // Title, description, canonical, social cards and JSON-LD follow the route.
+  useSeo(hit ? hit.path : path)
 
   // On navigation: jump to the hash target (once the lazy page renders) or the
   // top, and move focus to <main> so screen readers announce the new page.

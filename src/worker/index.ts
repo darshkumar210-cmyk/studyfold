@@ -6,6 +6,7 @@ import type { ChatTurn } from './ai'
 import { AiError } from './types'
 import type { AiEnv } from './types'
 import { aiStatus } from './providers'
+import { injectSeo } from './seo'
 
 /*
   The Worker in front of the site. Notes live in the browser (localStorage);
@@ -116,6 +117,20 @@ app.post('/api/chat', async (c) => {
 
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404))
 
-app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw))
+/*
+  Everything else is the static site. HTML gets its per-page SEO tags written
+  in here, because every path is served by the same index.html.
+*/
+app.all('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw)
+  const type = res.headers.get('content-type') ?? ''
+  if (c.req.method !== 'GET' || !type.includes('text/html')) return res
+
+  const html = injectSeo(await res.text(), new URL(c.req.url).pathname)
+  const headers = new Headers(res.headers)
+  for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified']) headers.delete(name)
+  headers.set('cache-control', 'public, max-age=0, must-revalidate')
+  return new Response(html, { status: res.status, headers })
+})
 
 export default app
