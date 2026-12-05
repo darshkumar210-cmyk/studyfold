@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react'
+
 import { ButtonLink } from '../components/Button'
 import { FileStack } from '../components/FileStack'
 import { Glyph, GlyphRow } from '../components/Glyphs'
@@ -5,12 +7,15 @@ import { Photo } from '../components/Photo'
 import { HERO, IMAGES } from '../content'
 import { Link } from '../lib/router'
 
+const CHIPS = ['Up to 6 photos a scan', '8 flashcards a note', '5-question quiz', 'PDF export']
+
 /** The landing screen: title, file stack, PDF action and the study bot. */
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden" aria-labelledby="hero-title">
       {/* Ambient light: a green bloom between the copy and the figure. */}
       <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(120%_90%_at_70%_40%,#0d2614_0%,#07120a_45%,var(--color-bg)_80%)]" />
+      <div aria-hidden className="grid-fade pointer-events-none absolute inset-0 -z-20 opacity-70" />
       <div
         aria-hidden
         className="absolute left-[44%] top-[34%] -z-10 size-[min(52vw,760px)] -translate-x-1/2 -translate-y-1/2 animate-glow rounded-full bg-[radial-gradient(circle,rgb(47_194_76/0.55)_0%,rgb(47_194_76/0.18)_38%,transparent_68%)] blur-2xl"
@@ -27,7 +32,12 @@ export function Hero() {
 
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-bg to-transparent" />
 
-      <div className="relative min-h-[max(760px,100svh)] px-5 pb-16 pt-[128px] sm:px-8 lg:pb-0 lg:pl-[clamp(48px,14.5vw,220px)] lg:pt-[150px]">
+      <div className="relative min-h-[max(760px,100svh)] px-5 pb-16 pt-[120px] sm:px-8 lg:pb-0 lg:pl-[clamp(48px,14.5vw,220px)] lg:pt-[136px]">
+        <p className="animate-pop mb-7 inline-flex items-center gap-2 rounded-full border border-leaf/25 bg-leaf-soft px-3.5 py-1.5 text-[12.5px] font-medium tracking-[0.01em] text-leaf-text backdrop-blur-md">
+          <span aria-hidden className="round size-1.5 rounded-full bg-leaf shadow-[0_0_10px_var(--color-leaf)]" />
+          AI study packs from a photo
+        </p>
+
         <h1 id="hero-title" className="text-[clamp(48px,5.6vw,84px)] font-normal leading-[0.98] tracking-[-0.06em]">
           <span className="block text-fg">{HERO.titleTop}</span>
           <span className="text-gradient-leaf block pb-[0.06em]">{HERO.titleBottom}</span>
@@ -49,9 +59,19 @@ export function Hero() {
           </Link>
         </div>
 
-        <GlyphRow className="mt-10 hidden lg:flex" />
+        <ul className="mt-9 flex max-w-[430px] flex-wrap gap-2">
+          {CHIPS.map((chip) => (
+            <li
+              key={chip}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/[0.04] px-3 py-1.5 text-[12.5px] text-soft backdrop-blur-md"
+            >
+              <Check aria-hidden className="size-3.5 text-leaf-text" />
+              {chip}
+            </li>
+          ))}
+        </ul>
 
-        {/* Small-screen figure, below the copy. */}
+        <GlyphRow className="mt-10 hidden lg:flex" />
         <div className="relative mt-12 lg:hidden">
           <Photo
             src={IMAGES.hero}
