@@ -1,0 +1,8 @@
+# StudyFold
+# Notes live in the visitor's browser; /api/ is the AI proxy and has nothing to index.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://studyfold.darshkumar210.workers.dev/sitemap.xml

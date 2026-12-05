@@ -1,0 +1,12 @@
+{
+  "name": "StudyFold",
+  "short_name": "StudyFold",
+  "description": "Photograph your notes, get flashcards, a practice quiz and a printable PDF study pack.",
+  "lang": "en-GB",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050906",
+  "theme_color": "#050906",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

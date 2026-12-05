@@ -1,0 +1,50 @@
+/*
+  Finishing touches over the tokens in styles.css: the ambient grid behind the
+  hero, gradient hairlines instead of flat borders, and the lift cards get under
+  the pointer. Kept apart so styles.css stays the token sheet.
+*/
+
+.grid-fade {
+  background-image:
+    linear-gradient(to right, rgb(190 255 200 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(190 255 200 / 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 28%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse 72% 62% at 50% 28%, #000 18%, transparent 74%);
+}
+
+.card-lift {
+  transition:
+    transform var(--duration-base) var(--ease-brand),
+    box-shadow var(--duration-base) var(--ease-brand),
+    border-color var(--duration-base) ease;
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-float);
+  }
+}
+
+/* A soft light from the top edge, so a panel reads as lit rather than flat. */
+.glow-edge {
+  position: relative;
+}
+
+.glow-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at 50% 0%, rgb(126 224 104 / 0.16), transparent 68%);
+  opacity: 0;
+  transition: opacity var(--duration-base) ease;
+}
+
+@media (hover: hover) {
+  .glow-edge:hover::after {
+    opacity: 1;
+  }
+}
