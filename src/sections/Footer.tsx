@@ -30,7 +30,12 @@ export function Footer() {
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-[13.5px] text-faint">
           <p>{FOOTER.legal}</p>
-          <GlyphRow />
+          <div className="flex items-center gap-6">
+            <a href="/sitemap.xml" className="transition-colors hover:text-soft">
+              Sitemap
+            </a>
+            <GlyphRow />
+          </div>
         </div>
       </Container>
     </footer>
