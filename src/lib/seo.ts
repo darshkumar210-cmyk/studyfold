@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { OG_IMAGE, OG_IMAGE_ALT, SITE_LOCALE, SITE_NAME, absoluteUrl, buildJsonLd, pageSeo } from '../shared/seo'
+import { OG_IMAGE, OG_IMAGE_ALT, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, SITE_LOCALE, SITE_NAME, absoluteUrl, buildJsonLd, pageSeo } from '../shared/seo'
 
 /*
   The client half of the SEO tags. The Worker already writes them for the page a
@@ -47,6 +47,8 @@ export function useSeo(path: string) {
     meta('property', 'og:url', url)
     meta('property', 'og:image', image)
     meta('property', 'og:image:alt', OG_IMAGE_ALT)
+    meta('property', 'og:image:width', String(OG_IMAGE_WIDTH))
+    meta('property', 'og:image:height', String(OG_IMAGE_HEIGHT))
 
     meta('name', 'twitter:card', 'summary_large_image')
     meta('name', 'twitter:title', page.title)

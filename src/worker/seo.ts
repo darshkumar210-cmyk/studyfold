@@ -1,4 +1,14 @@
-import { OG_IMAGE, OG_IMAGE_ALT, SITE_LOCALE, SITE_NAME, absoluteUrl, buildJsonLd, pageSeo } from '../shared/seo'
+import {
+  OG_IMAGE,
+  OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  SITE_LOCALE,
+  SITE_NAME,
+  absoluteUrl,
+  buildJsonLd,
+  pageSeo,
+} from '../shared/seo'
 
 /*
   A single-page app answers every path with the same index.html, so a crawler or
@@ -42,6 +52,8 @@ export function injectSeo(html: string, pathname: string): string {
   out = setMeta(out, 'property', 'og:url', url)
   out = setMeta(out, 'property', 'og:image', image)
   out = setMeta(out, 'property', 'og:image:alt', OG_IMAGE_ALT)
+  out = setMeta(out, 'property', 'og:image:width', String(OG_IMAGE_WIDTH))
+  out = setMeta(out, 'property', 'og:image:height', String(OG_IMAGE_HEIGHT))
   out = setMeta(out, 'name', 'twitter:title', page.title)
   out = setMeta(out, 'name', 'twitter:description', page.description)
   out = setMeta(out, 'name', 'twitter:image', image)
