@@ -11,36 +11,43 @@ import {
 } from '../shared/seo'
 
 /*
-  A single-page app answers every path with the same index.html, so a crawler or
-  a chat-app link preview would otherwise read the home page's canonical URL on
-  /app/quiz. The assets handler's HTML is rewritten here, before it is sent, so
-  the title, description, robots, canonical, social tags and structured data
-  match the path that was asked for.
+  Rewrite SEO tags in the HTML response so crawlers and link previews see
+  page-specific metadata before the client-side app has rendered.
 */
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/* Match a complete tag across line breaks and update only its content value. */
 function setMeta(html: string, attr: 'name' | 'property', key: string, content: string): string {
-  const pattern = new RegExp(`<meta ${attr}="${key}" content="[^"]*"\\s*/?>`)
-  return html.replace(pattern, () => `<meta ${attr}="${key}" content="${escapeHtml(content)}" />`)
+  const pattern = new RegExp('<meta\\b(?=[^>]*\\b' + attr + '=["\\']' + key + '["\\'])[^>]*>', 'i')
+  return html.replace(pattern, (tag) => {
+    const contentPattern = /content\\s*=\\s*("[^"]*"|'[^']*')/i
+    if (contentPattern.test(tag)) {
+      return tag.replace(contentPattern, 'content="' + escapeHtml(content) + '"')
+    }
+    return tag.replace(/>$/, ' content="' + escapeHtml(content) + '" />')
+  })
 }
 
 function setLink(html: string, rel: string, href: string): string {
-  const pattern = new RegExp(`<link rel="${rel}" href="[^"]*"\\s*/?>`)
-  return html.replace(pattern, () => `<link rel="${rel}" href="${escapeHtml(href)}" />`)
+  const pattern = new RegExp('<link\\b(?=[^>]*\\brel=["\\']' + rel + '["\\'])[^>]*>', 'i')
+  return html.replace(pattern, (tag) => {
+    const hrefPattern = /href\\s*=\\s*("[^"]*"|'[^']*')/i
+    if (hrefPattern.test(tag)) return tag.replace(hrefPattern, 'href="' + escapeHtml(href) + '"')
+    return tag.replace(/>$/, ' href="' + escapeHtml(href) + '" />')
+  })
 }
 
 export function injectSeo(html: string, pathname: string): string {
   const page = pageSeo(pathname)
   const url = absoluteUrl(page.path)
   const image = absoluteUrl(OG_IMAGE)
-  // `</script>` inside the JSON would end the tag early.
   const jsonLd = JSON.stringify(buildJsonLd(page.path)).replace(/</g, '\\u003c')
 
   let out = html
-    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(page.title)}</title>`)
-    .replace(/<script type="application\/ld\+json" id="seo-json-ld">[\s\S]*?<\/script>/, () => `<script type="application/ld+json" id="seo-json-ld">${jsonLd}</script>`)
+    .replace(/<title>[\\s\\S]*?<\\/title>/, () => '<title>' + escapeHtml(page.title) + '</title>')
+    .replace(/<script type="application\\/ld\\+json" id="seo-json-ld">[\\s\\S]*?<\\/script>/, () => '<script type="application/ld+json" id="seo-json-ld">' + jsonLd + '</script>')
 
   out = setLink(out, 'canonical', url)
   out = setMeta(out, 'name', 'description', page.description)
