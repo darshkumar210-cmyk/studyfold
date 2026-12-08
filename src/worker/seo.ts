@@ -20,9 +20,9 @@ const escapeHtml = (value: string) =>
 
 /* Match a complete tag across line breaks and update only its content value. */
 function setMeta(html: string, attr: 'name' | 'property', key: string, content: string): string {
-  const pattern = new RegExp('<meta\\b(?=[^>]*\\b' + attr + '=["\\']' + key + '["\\'])[^>]*>', 'i')
+  const pattern = new RegExp("<meta\\b(?=[^>]*\\b" + attr + "=\"" + key + "\")[^>]*>", "i")
   return html.replace(pattern, (tag) => {
-    const contentPattern = /content\\s*=\\s*("[^"]*"|'[^']*')/i
+    const contentPattern = /content\s*=\s*("[^"]*"|'[^']*')/i
     if (contentPattern.test(tag)) {
       return tag.replace(contentPattern, 'content="' + escapeHtml(content) + '"')
     }
@@ -31,9 +31,9 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, content: 
 }
 
 function setLink(html: string, rel: string, href: string): string {
-  const pattern = new RegExp('<link\\b(?=[^>]*\\brel=["\\']' + rel + '["\\'])[^>]*>', 'i')
+  const pattern = new RegExp("<link\\b(?=[^>]*\\brel=\"" + rel + "\")[^>]*>", "i")
   return html.replace(pattern, (tag) => {
-    const hrefPattern = /href\\s*=\\s*("[^"]*"|'[^']*')/i
+    const hrefPattern = /href\s*=\s*("[^"]*"|'[^']*')/i
     if (hrefPattern.test(tag)) return tag.replace(hrefPattern, 'href="' + escapeHtml(href) + '"')
     return tag.replace(/>$/, ' href="' + escapeHtml(href) + '" />')
   })
@@ -46,8 +46,8 @@ export function injectSeo(html: string, pathname: string): string {
   const jsonLd = JSON.stringify(buildJsonLd(page.path)).replace(/</g, '\\u003c')
 
   let out = html
-    .replace(/<title>[\\s\\S]*?<\\/title>/, () => '<title>' + escapeHtml(page.title) + '</title>')
-    .replace(/<script type="application\\/ld\\+json" id="seo-json-ld">[\\s\\S]*?<\\/script>/, () => '<script type="application/ld+json" id="seo-json-ld">' + jsonLd + '</script>')
+    .replace(/<title>[\s\S]*?<\/title>/, () => '<title>' + escapeHtml(page.title) + '</title>')
+    .replace(/<script type="application\/ld\+json" id="seo-json-ld">[\s\S]*?<\/script>/, () => '<script type="application/ld+json" id="seo-json-ld">' + jsonLd + '</script>')
 
   out = setLink(out, 'canonical', url)
   out = setMeta(out, 'name', 'description', page.description)
